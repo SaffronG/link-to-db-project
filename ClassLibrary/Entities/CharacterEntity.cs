@@ -20,7 +20,7 @@ namespace ClassLibrary.Entities
     public class CharacterEntity
     {
         [Key] // Primary key
-        [Column("hero_id")]
+        [Column("id")]
         public Guid Id { get; set; }
 
         [Column("name")]
