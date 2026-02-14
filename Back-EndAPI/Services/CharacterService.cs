@@ -1,36 +1,17 @@
 ﻿using ClassLibrary.DTOs;
+using ClassLibrary.Entities;
 using Microsoft.EntityFrameworkCore;
-
-//
-// SERVICE ROLE
-// -------------
-// Services contain BUSINESS LOGIC and DATA ACCESS.
-// Controllers should never talk directly to the database.
-//
-// Services:
-// - Decide WHAT data to fetch
-// - Decide HOW data is shaped
-// - Return DTOs (safe for UI)
-//
-// This keeps controllers simple and testable.
-//
 
 public class CharacterService
 {
-    // Database context injected via Dependency Injection
     private readonly AppDbContext _db;
 
-    public CharacterService(AppDbContext db)
-    {
-        _db = db;
-    }
+    public CharacterService(AppDbContext db) => _db = db;
 
-    // Returns characters as DTOs (not entities)
     public async Task<List<CharacterDTO>> GetCharactersAsync()
     {
-        // Query the database and PROJECT directly into DTOs
-        // EF Core generates optimized SQL that selects only needed columns
         return await _db.Characters
+            .AsNoTracking()
             .Select(e => new CharacterDTO
             {
                 Id = e.Id,
@@ -43,38 +24,54 @@ public class CharacterService
             .ToListAsync();
     }
 
-    // Example: SAME DATA, but using raw SQL instead of EF LINQ
-    // This is for learning / reference purposes
-    public async Task<List<CharacterDTO>> GetCharactersWithSqlAsync()
+    // Changed return type to CharacterDTO so Controller can use it for CreatedAtAction
+    public async Task<CharacterDTO> AddCharacterAsync(CharacterDTO dto) 
+{
+    // Fix: Changed 'Character' to 'CharacterEntity'
+    var character = new CharacterEntity 
     {
-        var results = new List<CharacterDTO>();
+        Id = Guid.NewGuid(),
+        Name = dto.Name,
+        Class = dto.Class,
+        Level = dto.Level,
+        Health = dto.Health,
+        Mana = dto.Mana
+    };
 
-        // Get the raw database connection EF is using
-        using var conn = _db.Database.GetDbConnection();
-        await conn.OpenAsync();
+    _db.Characters.Add(character);
+    await _db.SaveChangesAsync();
 
-        // Create a SQL command
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-            SELECT hero_id, name, class, level, health, mana
-            FROM character
-        """;
+    dto.Id = character.Id;
+    return dto; // Fix: Returning the DTO instead of nothing
+}
 
-        // Execute query and read results
-        using var reader = await cmd.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
-        {
-            results.Add(new CharacterDTO
-            {
-                Id = reader.GetGuid(0),
-                Name = reader.GetString(1),
-                Class = reader.GetString(2),
-                Level = reader.GetInt32(3),
-                Health = reader.GetInt32(4),
-                Mana = reader.GetInt32(5)
-            });
-        }
+    // Changed return type to CharacterDTO? to handle "NotFound" logic in Controller
+    public async Task<CharacterDTO?> UpdateCharacterAsync(Guid id, CharacterDTO dto) 
+    {
+        var character = await _db.Characters.FindAsync(id);
+        if (character == null) return null;
 
-        return results;
+        // Update properties
+        character.Name = dto.Name;
+        character.Class = dto.Class;
+        character.Level = dto.Level;
+        character.Health = dto.Health;
+        character.Mana = dto.Mana;
+
+        await _db.SaveChangesAsync();
+
+        // Return the updated DTO
+        dto.Id = character.Id;
+        return dto;
+    }
+
+    // Changed return type to bool so Controller knows if it should return 404
+    public async Task<bool> DeleteCharacterAsync(Guid id)
+    {
+        var rowsAffected = await _db.Characters
+            .Where(c => c.Id == id)
+            .ExecuteDeleteAsync();
+        
+        return rowsAffected > 0;
     }
 }
