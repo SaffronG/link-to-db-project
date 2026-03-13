@@ -1,56 +1,92 @@
+using Back_EndAPI.Data;
 using ClassLibrary.DTOs;
 using Microsoft.AspNetCore.Mvc;
+using Back_EndAPI.Services;
 
-[ApiController]
-[Route("api/employees")] // Consistent naming
-public class EmployeeController : ControllerBase
+namespace Back_EndAPI.Controllers
 {
-    private readonly EmployeeService _employeeService;
-
-    public EmployeeController(EmployeeService employeeService)
+    [ApiController]
+    [Route("api/[controller]")]
+    public class EmployeeController(AppDbContext ctxt) : ControllerBase
     {
-        _employeeService = employeeService;
-    }
+        public readonly AppDbContext _context = ctxt;
 
-    [HttpGet]
-    public async Task<ActionResult<List<EmployeeDTO>>> GetEmployees()
-    {
-        var employees = await _employeeService.GetEmployeesAsync();
-        return Ok(employees);
-    }
+        private readonly CharacterService _service = new(ctxt);
 
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteEmployee(Guid id) // Fix: Guid (uppercase)
-    {
-        // Fix: Service must return Task<bool> for this assignment to work
-        bool success = await _employeeService.DeleteEmployeeAsync(id);    
+        [HttpGet]
+        public async Task<ActionResult<List<EmployeeDTO>>> GetEmployees()
+        {
+            var output = await _service.GetEmployeesAsync();
+            return Ok(output);
+        }
 
-        if (!success) return NotFound();
+        [HttpGet("{id}")]
+        public async Task<ActionResult<EmployeeDTO>> GetEmployee(int id)
+        {
+            try
+            {
+                EmployeeDTO output = await _service.GetEmployeeByIdAsync(id);
+                return Ok(output);
+            }
+            catch (Exception e)
+            {
+                return BadRequest(e.Message);
+            }
+        }
 
-        return NoContent();
-    }
+        [HttpGet("roles")]
+        public async Task<ActionResult<List<RoleDTO>>> GetRoles()
+        {
+            var output = await _service.GetRolesAsync();
+            return Ok(output);
+        }
 
-    [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateEmployee(Guid id, [FromBody] EmployeeDTO employeeDTO) 
-    {
-        if (employeeDTO == null) return BadRequest();
+        [HttpGet("roles/{id}")]
+        public async Task<ActionResult<RoleDTO>> GetRole(int id)
+        {
+            try
+            {
+                RoleDTO output = await _service.GetRoleByIdAsync(id);
+                return Ok(output);
+            }
+            catch (Exception e)
+            {
+                return BadRequest(e.Message);
+            }
+        }
 
-        // Fix: Service must return Task<EmployeeDTO?>
-        var updatedEmployee = await _employeeService.UpdateEmployeeAsync(id, employeeDTO);
+        [HttpGet("permissions")]
+        public async Task<ActionResult<List<RolePermissionDTO>>> GetPermissions()
+        {
+            var output = await _service.GetPermissionsAsync();
+            return Ok(output);
+        }
 
-        if (updatedEmployee == null) return NotFound();
-
-        return Ok(updatedEmployee);
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> AddEmployee([FromBody] EmployeeDTO employeeDTO) 
-    {
-        if (employeeDTO == null) return BadRequest();
-
-        // Fix: Service must return Task<EmployeeDTO>
-        var newEmployee = await _employeeService.AddEmployeeAsync(employeeDTO);
-
-        return CreatedAtAction(nameof(GetEmployees), new { id = newEmployee.Id }, newEmployee);
+        [HttpGet("permissions/{id}")]
+        public async Task<ActionResult<RolePermissionDTO>> GetPermission(int id)
+        {
+            try
+            {
+                RolePermissionDTO output = await _service.GetPermissionByIdAsync(id);
+                return Ok(output);
+            }
+            catch (Exception e)
+            {
+                return BadRequest(e.Message);
+            }
+        }
+        [HttpGet("{id}/roles-permissions")]
+        public async Task<ActionResult<EmployeeRolesDTO>> GetEmployeeRolesPermissions(int id)
+        {
+            try
+            {
+                var output = await _service.GetEmployeeRolesPermissionsAsync(id);
+                return Ok(output);
+            }
+            catch (Exception e)
+            {
+                return BadRequest(e.Message);
+            }
+        }
     }
 }

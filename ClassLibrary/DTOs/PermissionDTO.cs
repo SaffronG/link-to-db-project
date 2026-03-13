@@ -1,0 +1,8 @@
+namespace ClassLibrary.DTOs
+{
+    public class PermissionDTO(int id = default, string name = "")
+    {
+        public int Id { get; set; } = id;
+        public string Name { get; set; } = name;
+    }
+}

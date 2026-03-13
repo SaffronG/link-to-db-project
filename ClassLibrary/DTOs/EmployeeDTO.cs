@@ -1,28 +1,28 @@
+using System;
+using System.ComponentModel.DataAnnotations;
+using Npgsql;
+
 namespace ClassLibrary.DTOs
 {
-    public class EmployeeDTO
+    public class EmployeeDTO(int id = default, string name = "", DateOnly bday = default, string ssn = "", DateOnly hdate = default, DateOnly? tdate = null)
     {
-        public Guid Id { get; set; }
+        [Required]
+        public int Id { get; set; } = id;
 
-        public string FirstName { get; set; } = string.Empty;
+        [Required]
+        [StringLength(100)]
+        public string Name { get; set; } = name;
 
-        public string LastName { get; set; } = string.Empty;
+        [Required]
+        public DateOnly Birthdate { get; set; } = bday;
 
-        public string Email { get; set; } = string.Empty;
+        [Required]
+        [StringLength(11)]
+        public string Ssn { get; set; } = ssn;
 
-        public string Phone { get; set; } = string.Empty;
+        [Required]
+        public DateOnly Hiredate { get; set; } = hdate;
 
-        public string JobTitle { get; set; } = string.Empty;
-
-        public decimal Salary { get; set; } = 0.0m;
-
-        public DateTime HireDate { get; set; } = default;
-
-        public bool IsActive { get; set; } = false;
-
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
-        
-        public DateTime UpdatedAt { get; set; } = DateTime.Now;
- 
+        public DateOnly? Terminationdate { get; set; } = tdate;
     }
 }

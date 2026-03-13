@@ -1,64 +1,64 @@
+using Back_EndAPI.Data;
 using ClassLibrary.DTOs;
-using ClassLibrary.Entities; // Assuming your Entity is here
 using Microsoft.EntityFrameworkCore;
 
-public class EmployeeService 
+namespace Back_EndAPI.Services
 {
-    private readonly AppDbContext _db;
-
-    public EmployeeService(AppDbContext db)
+    public class CharacterService(AppDbContext ctxt)
     {
-        _db = db;
+        private readonly AppDbContext _context = ctxt;
+
+        public async Task<List<EmployeeDTO>> GetEmployeesAsync()
+        {
+            return await _context.Employees.Select(e => new EmployeeDTO(e.Id, e.Name, e.Birthdate, e.Ssn, e.Hiredate, e.Terminationdate)).ToListAsync();
+        }
+        public async Task<EmployeeDTO> GetEmployeeByIdAsync(int id)
+        {
+            return await _context.Employees
+                .Select(e => new EmployeeDTO(e.Id, e.Name, e.Birthdate, e.Ssn, e.Hiredate, e.Terminationdate))
+                .FirstOrDefaultAsync(e => e.Id == id) ?? throw new KeyNotFoundException($"Employee with id of {id} not found!");
+        }
+        public async Task<List<RoleDTO>> GetRolesAsync()
+        {
+            return await _context.Roles.Select(r => new RoleDTO(r.Id, r.Name, r.Description)).ToListAsync();
+        }
+        public async Task<RoleDTO> GetRoleByIdAsync(int id)
+        {
+            return await _context.Roles
+                 .Select(e => new RoleDTO(e.Id, e.Name, e.Description))
+                 .FirstOrDefaultAsync(r => r.Id == id) ?? throw new KeyNotFoundException($"Role with id of {id} not found!");
+        }
+        public async Task<List<RolePermissionDTO>> GetPermissionsAsync()
+        {
+            return await _context.RolePermissions.Select(r => new RolePermissionDTO(r.Id, r.RoleId, r.PermissionId)).ToListAsync();
+        }
+        public async Task<RolePermissionDTO> GetPermissionByIdAsync(int id)
+        {
+            return await _context.RolePermissions.Select(r => new RolePermissionDTO(r.Id, r.RoleId, r.PermissionId)).FirstOrDefaultAsync(r => r.Id == id) ?? throw new KeyNotFoundException($"Permission with id of {id} not found!");
+        }
+        public async Task<EmployeeRolesDTO> GetEmployeeRolesPermissionsAsync(int id)
+        {
+            var employee = await _context.Employees
+                .Where(e => e.Id == id)
+                .Select(e => new EmployeeRolesDTO(
+                    e.Id,
+                    e.Name,
+                    e.EmployeeRoles.Select(er =>
+                        new RoleWithPermissionsDTO(
+                            er.Role.Id,
+                            er.Role.Name,
+                            er.Role.RolePermissions.Select(rp =>
+                                new PermissionDTO(
+                                    rp.Permission.Id,
+                                    rp.Permission.PermissionName
+                                )
+                            ).ToList()
+                        )
+                    ).ToList()
+                ))
+                .FirstOrDefaultAsync();
+
+            return employee ?? throw new KeyNotFoundException($"Employee with id {id} not found!");
+        }
     }
-
-    public async Task<List<EmployeeDTO>> GetEmployeesAsync()
-    {
-        return await _db.Employees
-            .AsNoTracking() // Good practice for read-only calls
-            .Select(e => new EmployeeDTO
-            {
-                Id = e.Id,
-                FirstName = e.FirstName,
-                LastName = e.LastName,
-                Email = e.Email,
-                Phone = e.Phone,
-                JobTitle = e.JobTitle,
-                Salary = e.Salary,
-                HireDate = e.HireDate,
-                IsActive = e.IsActive,
-                CreatedAt = e.CreatedAt,
-                UpdatedAt = e.UpdatedAt,
-            })
-            .ToListAsync();
-    }
-
-    public async Task<bool> DeleteEmployeeAsync(Guid id)
-{
-    var entity = await _db.Employees.FindAsync(id);
-    if (entity == null) return false;
-
-    _db.Employees.Remove(entity);
-    await _db.SaveChangesAsync();
-    return true;
-}
-
-    public async Task<EmployeeDTO> AddEmployeeAsync(EmployeeDTO dto) 
-{
-    var entity = new EmployeeEntity { /* mapping */ };
-    _db.Employees.Add(entity);
-    await _db.SaveChangesAsync();
-    
-    dto.Id = entity.Id; // Ensure the DTO has the new ID
-    return dto; // Now 'var newEmployee' in Controller has a value!
-}
-
-    public async Task<EmployeeDTO?> UpdateEmployeeAsync(Guid id, EmployeeDTO dto) 
-{
-    var entity = await _db.Employees.FindAsync(id);
-    if (entity == null) return null;
-
-    // ... perform updates ...
-    await _db.SaveChangesAsync();
-    return dto;
-}
 }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Back_EndAPI.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,15 +19,14 @@ builder.Services.AddCors(options =>
 // REGISTER EF CORE
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection")
-    ));
+        builder.Configuration.GetConnectionString("AuthConnection")
+    )
+);
 
 // REGISTER YOUR HERO SERVICE
-builder.Services.AddScoped<CharacterService>();
-
-
-
-
+// builder.Services.AddScoped<CharacterService>();
+// builder.Services.AddScoped<EmployeeService>();
+// builder.Services.AddScoped<RBOService>();
 
 var app = builder.Build();
 
